@@ -259,3 +259,6 @@ button:has(> .material-symbols-outlined):not(:has(> span:not(.material-symbols-o
   :root[data-theme="auto"] #reportTableWrap table { color: #e5e7eb; }
   :root[data-theme="auto"] #reportTableWrap .border-t { border-color: #253043; }
 }
+
+/* Settings sidebar: left-align nav items */
+#settingsModal aside .tap { justify-content: flex-start; width: 100%; }

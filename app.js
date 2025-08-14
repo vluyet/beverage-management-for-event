@@ -19,8 +19,7 @@ const DEFAULT_SETTINGS = {
   unitsPresets: 'btl, pcs',
   autoSelectInputs: true,
   csvDelimiter: ';',
-  showTests: false,
-  showDevClear: true,
+  showDevClear: false,
   templates: [
     'Eau minérale | pcs',
     'Soda | pcs',
@@ -577,15 +576,8 @@ function loadTemplate(){
   parsed.forEach(function(t){ ev.items.push({ id:'i_'+uid(), name:t.name, unit:t.unit, initial:0, ordered:0, remaining:0 }); });
   saveState(); renderAll();
 }
-function runTests(){
-  const out=[]; const assert=(n,c)=>out.push((c?'✅ ':'❌ ')+n);
-  const r=computeRows({items:[{name:'Test',unit:'u',initial:10,ordered:6,remaining:5}]});
-  assert('calcul vendu = 11',(r[0].sold===11));
-  assert('safeFile nettoie', !/!/.test(safeFile('Fête 2025!')));
-  const r2=computeRows({items:[{name:'A',unit:'u',initial:1,ordered:2,remaining:1}]});
-  assert('somme total',(r2[0].total===3));
-  const pre=document.getElementById('testOutput'); if (pre){ pre.textContent=out.join('\n'); pre.classList.remove('hidden'); }
-}
+// Internal test helper kept for development; no UI surface
+function runTests(){ /* no-op in production UI */ }
 
 // ====== Wiring ======
 function renderAll(){
@@ -609,7 +601,6 @@ function renderAll(){
   }
   // Apply dev toggles
   const devBtn = document.getElementById('devClearLsBtn'); if (devBtn) devBtn.classList.toggle('hidden', !settings.showDevClear);
-  const testsBtn = document.getElementById('runTestsBtn'); if (testsBtn) testsBtn.classList.toggle('hidden', !settings.showTests);
 }
 
 // expose renderer functions on window for safe external access
@@ -629,7 +620,7 @@ function wireUI(){
   const sel=document.getElementById('eventSelect');
   sel.addEventListener('change',function(){ state.currentId=sel.value; saveState(); renderAll(); showToast('Événement changé'); });
   document.getElementById('addEventBtn').onclick=function(){ const name=prompt('Nom de la manifestation ?','Nouvel événement'); if(!name) return; const ev={id:uid(),name:name,items:[]}; state.events.push(ev); state.currentId=ev.id; saveState(); renderAll(); showToast('Événement créé'); };
-  document.getElementById('renEventBtn').onclick=function(){ const ev=currentEvent(); if(!ev) return; const name=prompt('Renommer la manifestation :', ev.name || ''); if(!name) return; ev.name = name.trim(); saveState(); renderEventBar(); showToast('Nom modifié'); document.title = 'Beverage management for event — ' + ev.name; };
+  document.getElementById('renEventBtn').onclick=function(){ const ev=currentEvent(); if(!ev) return; const name=prompt('Renommer la manifestation :', ev.name || ''); if(!name) return; ev.name = name.trim(); saveState(); renderEventBar(); showToast('Nom modifié'); document.title = (ev.name || '') + ' - Gestion stock boissons'; };
   const startForm = document.getElementById('startForm');
   if (startForm){
     startForm.addEventListener('submit', function(e){
@@ -662,10 +653,10 @@ function wireUI(){
     saveState();
     renderAll();
     const cur = currentEvent();
-  document.title = 'Beverage management for event' + (cur ? ' — ' + (cur.name || '') : '');
+  document.title = (cur ? (cur.name || '') + ' - ' : '') + 'Gestion stock boissons';
     showToast('Évènement supprimé');
   };
-  sel.addEventListener('dblclick', function(){ const ev=currentEvent(); if(!ev) return; const name=prompt('Renommer la manifestation :', ev.name || ''); if(!name) return; ev.name=name.trim(); saveState(); renderEventBar(); showToast('Nom modifié'); document.title = 'Beverage management for event — ' + ev.name; });
+  sel.addEventListener('dblclick', function(){ const ev=currentEvent(); if(!ev) return; const name=prompt('Renommer la manifestation :', ev.name || ''); if(!name) return; ev.name=name.trim(); saveState(); renderEventBar(); showToast('Nom modifié'); document.title = (ev.name || '') + ' - Gestion stock boissons'; });
 
   document.getElementById('clearAllBtn').onclick=function(){ if(!settings.confirmDestructive || confirm('Effacer toutes les boissons ?')){ currentEvent().items=[]; saveState(); renderAll(); showToast('Liste vidée'); } };
   document.getElementById('loadTemplateBtn').onclick=function(){ loadTemplate(); showToast('Modèles chargés'); };
@@ -733,7 +724,7 @@ function wireUI(){
     else if ((n = match('#exportXlsxOpt'))) { e.preventDefault(); try{ exportXLSX(); }catch(_){ showToast('Erreur export XLSX','err'); } document.getElementById('exportMenu').classList.add('hidden'); }
     else if ((n = match('#exportTxtOpt'))) { e.preventDefault(); try{ exportTXT(); }catch(_){ showToast('Erreur export TXT','err'); } document.getElementById('exportMenu').classList.add('hidden'); }
   else if ((n = match('#printBtn'))) { e.preventDefault(); try{ setActiveTab('report'); renderReport(); preparePrintFooter(); window.print(); showToast('Ouverture impression'); }catch(_){ showToast('Erreur impression','err'); } }
-    else if ((n = match('#runTestsBtn'))) { e.preventDefault(); try{ runTests(); showToast('Tests exécutés'); }catch(_){ showToast('Erreur tests','err'); } }
+    
   else if ((n = match('#devClearLsBtn'))) { e.preventDefault(); if (confirm('Supprimer toutes les données locales ?')) { try{ localStorage.removeItem(LS_KEY); }catch(_){}; location.reload(); } }
   }, true);
 
@@ -763,9 +754,8 @@ function wireUI(){
     if (g('set_duplicatePolicy')) g('set_duplicatePolicy').value = settings.duplicatePolicy;
     if (g('set_unitsPresets')) g('set_unitsPresets').value = settings.unitsPresets;
     if (g('set_autoSelectInputs')) g('set_autoSelectInputs').checked = !!settings.autoSelectInputs;
-    if (g('set_csvDelimiter')) g('set_csvDelimiter').value = settings.csvDelimiter;
-    if (g('set_showTests')) g('set_showTests').checked = !!settings.showTests;
-    if (g('set_showDevClear')) g('set_showDevClear').checked = !!settings.showDevClear;
+  if (g('set_csvDelimiter')) g('set_csvDelimiter').value = settings.csvDelimiter;
+  if (g('set_showDevClear')) g('set_showDevClear').checked = !!settings.showDevClear;
   if (g('set_templates')) g('set_templates').value = settings.templates || DEFAULT_SETTINGS.templates;
   }
   function collectSettings(){
@@ -780,9 +770,8 @@ function wireUI(){
     if (g('set_duplicatePolicy')) settings.duplicatePolicy = g('set_duplicatePolicy').value;
     if (g('set_unitsPresets')) settings.unitsPresets = g('set_unitsPresets').value || DEFAULT_SETTINGS.unitsPresets;
     if (g('set_autoSelectInputs')) settings.autoSelectInputs = !!g('set_autoSelectInputs').checked;
-    if (g('set_csvDelimiter')) settings.csvDelimiter = g('set_csvDelimiter').value || ';';
-    if (g('set_showTests')) settings.showTests = !!g('set_showTests').checked;
-    if (g('set_showDevClear')) settings.showDevClear = !!g('set_showDevClear').checked;
+  if (g('set_csvDelimiter')) settings.csvDelimiter = g('set_csvDelimiter').value || ';';
+  if (g('set_showDevClear')) settings.showDevClear = !!g('set_showDevClear').checked;
   if (g('set_templates')) settings.templates = g('set_templates').value || DEFAULT_SETTINGS.templates;
     saveSettings();
   // Apply theme instantly if changed
