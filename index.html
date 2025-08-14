@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Beverage management for event</title>
+  <meta name="color-scheme" content="light dark" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" />
+  <script>
+    // Set theme ASAP to avoid flash; default to 'auto' (system preference)
+    (function(){
+      try {
+        var raw = localStorage.getItem('bevstock_v1_settings');
+        var theme = 'auto';
+        if (raw) {
+          var obj = JSON.parse(raw);
+          if (obj && (obj.theme === 'light' || obj.theme === 'dark' || obj.theme === 'auto')) {
+            theme = obj.theme;
+          }
+        }
+        document.documentElement.setAttribute('data-theme', theme);
+      } catch (e) { try { document.documentElement.setAttribute('data-theme', 'auto'); } catch(_){} }
+    })();
+  </script>
+  <!-- PDF and XLSX libraries for exports -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.9.3/html2pdf.bundle.min.js" integrity="sha512-YcsIPGdhPK4P/uRW6/sruonlYj+Q7UHWeKfTAkBW+g83NKM+jMJFJ4iAPfSnVp7BKD4dKMHmVSvICUbE/V1sSw==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body class="bg-neutral-50 text-neutral-900">
+  <header class="sticky top-0 z-10 bg-white/90 backdrop-blur border-b border-neutral-200">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center gap-3">
+  <h1 class="text-base font-semibold">Beverage management for event</h1>
+      <span class="ml-auto"></span>
+      <div id="eventControls" class="flex items-center gap-3">
+        <label class="sr-only" for="eventSelect">Événement</label>
+        <select id="eventSelect" class="tap rounded border border-neutral-300 bg-white px-3 py-2"></select>
+        <button id="addEventBtn" class="tap rounded border px-3 py-2 border-neutral-300" title="Nouvel événement" aria-label="Nouvel événement">
+          <span class="material-symbols-outlined text-[20px] leading-none" aria-hidden="true">add</span>
+        </button>
+        <button id="renEventBtn" class="tap rounded border px-3 py-2 border-neutral-300" title="Renommer" aria-label="Renommer">
+          <span class="material-symbols-outlined text-[20px] leading-none" aria-hidden="true">edit</span>
+        </button>
+        <button id="delEventBtn" class="tap rounded border px-3 py-2 border-neutral-300" title="Supprimer" aria-label="Supprimer">
+          <span class="material-symbols-outlined text-[20px] leading-none" aria-hidden="true">delete</span>
+        </button>
+        <button id="openSettingsBtn" class="tap rounded border px-3 py-2 border-neutral-300 inline-flex items-center gap-2" title="Paramètres" aria-label="Paramètres">
+          <span class="material-symbols-outlined text-[20px] leading-none" aria-hidden="true">settings</span>
+          <span class="hidden sm:inline">Paramètres</span>
+        </button>
+      </div>
+    </div>
+    <nav id="tabsNav" class="max-w-6xl mx-auto" role="tablist" aria-label="Onglets">
+      <div class="grid grid-cols-3 text-sm">
+        <button role="tab" aria-controls="tab-setup" aria-selected="false" data-tab="setup" class="tabbtn tap px-3 py-3 border-b-2 border-transparent">Créer le stock</button>
+        <button role="tab" aria-controls="tab-manage" aria-selected="true" data-tab="manage" class="tabbtn tap px-3 py-3 border-b-2 border-transparent">Gérer</button>
+        <button role="tab" aria-controls="tab-report" aria-selected="false" data-tab="report" class="tabbtn tap px-3 py-3 border-b-2 border-transparent">Rapport</button>
+      </div>
+    </nav>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 py-4">
+    <!-- START (empty state) -->
+    <section id="tab-start" class="tab hidden" role="tabpanel" aria-labelledby="start" tabindex="0">
+      <div class="min-h-[60vh] flex items-center justify-center">
+        <div class="w-[min(92vw,520px)] rounded-xl border border-neutral-200 bg-white p-6 text-center shadow-sm">
+          <h2 class="text-lg font-semibold mb-2">Bienvenue 👋</h2>
+          <p class="text-sm text-neutral-600 mb-5">Crée ta première manifestation pour commencer.</p>
+          <form id="startForm" class="flex flex-col sm:flex-row items-stretch gap-2">
+            <input id="startEventName" class="flex-1 rounded border border-neutral-300 px-3 py-2" placeholder="Nom de la manifestation (ex. Fête 2025)"/>
+            <button id="startCreateBtn" class="tap rounded border px-4 py-2 border-neutral-300 bg-neutral-900 text-white">Créer</button>
+          </form>
+          <p class="text-xs text-neutral-500 mt-3">Tu pourras aussi importer un fichier JSON plus tard.</p>
+        </div>
+      </div>
+    </section>
+    <!-- SETUP -->
+    <section id="tab-setup" class="tab hidden" role="tabpanel" aria-labelledby="setup" tabindex="0">
+      <div class="space-y-3 mb-4">
+        <!-- Quick add panel -->
+        <div class="flex flex-col gap-2">
+          <label class="sr-only" for="newItemName">Nom de la boisson</label>
+          <div class="flex flex-wrap gap-2">
+            <input id="newItemName" class="flex-1 min-w-[220px] rounded border border-neutral-300 px-3 py-2" placeholder="Nom (ex. Bière 33cl)"/>
+            <button id="addItemBtn" class="tap rounded border px-3 py-2 border-neutral-300 inline-flex items-center gap-2">
+              <span class="material-symbols-outlined text-[20px] leading-none" aria-hidden="true">add</span>
+              <span>Ajouter</span>
+            </button>
+          </div>
+          <button id="toggleAdvancedAdd" class="text-sm text-neutral-600 underline self-start" aria-expanded="false">Plus d’options</button>
+          <div id="advAdd" class="hidden">
+            <div class="flex flex-wrap gap-2">
+              <label class="sr-only" for="newItemUnit">Unité</label>
+              <input id="newItemUnit" class="w-28 rounded border border-neutral-300 px-3 py-2" placeholder="Unité (ex. pcs)" list="unitPresets" />
+              <datalist id="unitPresets">
+                <option value="btl"></option>
+                <option value="pcs"></option>
+              </datalist>
+              <label class="sr-only" for="newItemInit">Initial</label>
+              <input id="newItemInit" type="number" min="0" class="w-28 rounded border border-neutral-300 px-3 py-2 num" placeholder="Initial (0)"/>
+            </div>
+            <p class="text-xs text-neutral-500 mt-1">Astuce: Entrée pour ajouter; Cmd/Ctrl+Entrée pour ajouter sans vider le nom.</p>
+          </div>
+        </div>
+
+        <!-- Tool groups: Modèles & Import | Export | Resets -->
+        <div class="flex flex-col gap-2 md:flex-row md:items-center md:gap-4">
+          <!-- Group A: Templates & Import -->
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="loadTemplateBtn" class="tap rounded border px-3 py-2 border-neutral-300 inline-flex items-center gap-2">
+              <span class="material-symbols-outlined text-[20px] leading-none" aria-hidden="true">layers</span>
+              <span>Charger modèles</span>
+            </button>
+            <button id="openImportBtn" class="tap rounded border px-3 py-2 border-neutral-300 inline-flex items-center gap-2">
+              <span class="material-symbols-outlined text-[20px] leading-none" aria-hidden="true">upload</span>
+              <span>Importer JSON</span>
+            </button>
+          </div>
+          <!-- Group B: Export -->
+          <div class="flex flex-wrap items-center gap-2 md:border-l md:pl-4 border-neutral-200">
+            <button id="exportJsonBtn" class="tap rounded border px-3 py-2 border-neutral-300 inline-flex items-center gap-2">
+              <span class="material-symbols-outlined text-[20px] leading-none" aria-hidden="true">download</span>
+              <span>Exporter JSON</span>
+            </button>
+          </div>
+          <!-- Group C: Resets (danger zone) -->
+          <div class="flex flex-wrap items-center gap-2 md:ml-auto md:border-l md:pl-4 border-neutral-200">
+            <button id="resetRemainBtn" class="tap rounded border px-3 py-2 border-neutral-300 inline-flex items-center gap-2" title="Mettre Restant=Initial pour toutes les boissons">
+              <span class="material-symbols-outlined text-[20px] leading-none" aria-hidden="true">restart_alt</span>
+              <span>Restant = Initial</span>
+            </button>
+            <button id="clearAllBtn" class="tap rounded border px-3 py-2 border-red-300 text-red-600 inline-flex items-center gap-2" title="Tout effacer (confirmation)">
+              <span class="material-symbols-outlined text-[20px] leading-none" aria-hidden="true">delete</span>
+              <span>Tout effacer</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div id="setupList" class="divide-y divide-neutral-200 bg-white border border-neutral-200 rounded"></div>
+    </section>
+
+    <!-- MANAGE -->
+    <section id="tab-manage" class="tab" role="tabpanel" aria-labelledby="manage" tabindex="0">
+      <div class="hidden md:grid grid-cols-12 text-xs text-neutral-600 px-3 py-2 sticky top-[92px] bg-white border-b border-neutral-200 z-10">
+        <div class="col-span-4">Boisson</div>
+        <div class="col-span-2 text-right">Initial</div>
+        <div class="col-span-3 text-right">Commandé +</div>
+        <div class="col-span-3 text-right">Restant</div>
+      </div>
+      <div id="manageList" class="bg-white border border-neutral-200 rounded overflow-hidden">
+        <div id="manageRows" class="divide-y divide-neutral-200"></div>
+      </div>
+    </section>
+
+    <!-- REPORT -->
+    <section id="tab-report" class="tab hidden" role="tabpanel" aria-labelledby="report" tabindex="0">
+      <div id="reportToolbar" class="flex flex-wrap gap-2 mb-3">
+        <div id="exportSplit" class="relative inline-flex">
+          <button id="exportMainBtn" class="tap rounded-l border px-3 py-2 border-neutral-300 inline-flex items-center gap-2 bg-white" title="Exporter PDF" aria-label="Exporter PDF">
+            <span class="material-symbols-outlined text-[20px] leading-none" aria-hidden="true">download</span>
+            <span>Exporter PDF</span>
+          </button>
+          <button id="exportMenuBtn" class="tap rounded-r border px-2 py-2 border-neutral-300 bg-white" aria-haspopup="menu" aria-expanded="false" aria-controls="exportMenu" title="Autres formats">
+            <span class="material-symbols-outlined text-[20px] leading-none" aria-hidden="true">arrow_drop_down</span>
+          </button>
+          <div id="exportMenu" class="absolute right-0 top-full mt-1 w-44 bg-white border border-neutral-200 rounded shadow-lg py-1 hidden" role="menu" aria-labelledby="exportMenuBtn">
+            <button id="exportCsvOpt" class="w-full text-left px-3 py-2 hover:bg-neutral-100 text-sm" role="menuitem">CSV</button>
+            <button id="exportXlsxOpt" class="w-full text-left px-3 py-2 hover:bg-neutral-100 text-sm" role="menuitem">XLSX</button>
+            <button id="exportTxtOpt" class="w-full text-left px-3 py-2 hover:bg-neutral-100 text-sm" role="menuitem">TXT</button>
+          </div>
+        </div>
+        <button id="printBtn" class="tap rounded border px-3 py-2 border-neutral-300 inline-flex items-center gap-2">
+          <span class="material-symbols-outlined text-[20px] leading-none" aria-hidden="true">print</span>
+          <span>Imprimer</span>
+        </button>
+        
+      </div>
+      <h2 id="printTitle" class="text-xl font-semibold mb-2" style="display:none">Rapport de stock</h2>
+      <div id="reportTableWrap" class="overflow-x-auto bg-white border border-neutral-200 rounded"></div>
+      <pre id="testOutput" class="mt-4 p-3 bg-neutral-100 text-sm rounded whitespace-pre-wrap hidden"></pre>
+    </section>
+
+    <!-- Print-only footer (filled dynamically) -->
+    <div id="printFooter" style="display:none">
+      <div id="printFooterLeft"></div>
+      <div id="printFooterRight"></div>
+    </div>
+  </main>
+
+  <footer id="appFooter" class="max-w-6xl mx-auto px-4 pb-10 pt-4 text-xs text-neutral-500">
+    Astuce: “Commandé +” = réassorts. “Restant” = décompte final. “Vendu/Consommé” = (Initial + Commandé) – Restant.
+  </footer>
+
+  <!-- Dev/testing: clear local storage button -->
+  <button id="devClearLsBtn" title="Effacer les données locales" class="fixed bottom-4 right-4 z-50 rounded-full bg-neutral-900 text-white shadow-lg px-4 py-2 text-xs opacity-70 hover:opacity-100 inline-flex items-center gap-1">
+  <span class="material-symbols-outlined text-[16px] leading-none" aria-hidden="true">delete</span>
+    <span>Effacer données</span>
+  </button>
+
+  <!-- Import Modal -->
+  <div id="importModal" class="fixed inset-0 z-50 hidden" role="dialog" aria-modal="true" aria-labelledby="importTitle">
+    <div class="absolute inset-0 bg-black/50 backdrop-blur-sm" data-close="1"></div>
+    <div class="relative mx-auto my-8 w-[min(92vw,900px)] max-h-[88vh] overflow-auto rounded-lg bg-white shadow-lg">
+      <div class="sticky top-0 flex items-center justify-between border-b border-neutral-200 bg-white/95 px-4 py-3">
+        <h2 id="importTitle" class="text-base font-semibold">Importer depuis un JSON</h2>
+        <button class="tap rounded border px-2 py-1 border-neutral-300" data-close="1" aria-label="Fermer">
+          <span class="material-symbols-outlined text-[20px] leading-none" aria-hidden="true">close</span>
+        </button>
+      </div>
+      <div class="p-4 space-y-4">
+        <div id="importDrop" class="rounded-md border-2 border-dashed border-neutral-300 bg-neutral-50 p-6 text-center cursor-pointer">
+          <p class="mb-2">Glissez-déposez votre fichier .json ici</p>
+          <p class="text-sm text-neutral-500 mb-4">ou</p>
+          <button id="chooseJsonBtn" class="tap rounded border px-3 py-2 border-neutral-300">Choisir un fichier…</button>
+          <input id="importFileInput" type="file" accept=".json,application/json" class="hidden" />
+        </div>
+        <div class="text-sm text-neutral-600">
+          <details>
+            <summary class="cursor-pointer select-none">Aide sur la structure attendue</summary>
+            <div class="mt-2 overflow-x-auto">
+              <pre class="text-xs bg-neutral-100 p-3 rounded">{
+  "events": [
+    { "id": "...", "name": "Évènement", "items": [
+      { "id": "...", "name": "Bière 33cl", "unit": "pcs", "initial": 0, "ordered": 0, "remaining": 0 }
+    ]}
+  ],
+  "currentId": "id d'un évènement"
+}</pre>
+            </div>
+          </details>
+        </div>
+        <div id="importPreview" class="hidden">
+          <h3 class="text-sm font-medium mb-2">Aperçu</h3>
+          <div id="importPreviewBody" class="text-sm"></div>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button class="tap rounded border px-3 py-2 border-neutral-300" data-close="1">Annuler</button>
+          <button id="confirmImportBtn" class="tap rounded border px-3 py-2 border-neutral-300 bg-neutral-900 text-white disabled:opacity-40" disabled>Confirmer l'import</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="fixed inset-0 z-50 hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="absolute inset-0 bg-black/50 backdrop-blur-sm" data-settings-close="1"></div>
+    <div class="relative mx-auto my-8 w-[min(96vw,1000px)] max-h-[90vh] overflow-hidden rounded-lg bg-white shadow-lg">
+      <div class="flex h-full">
+        <!-- Sidebar -->
+        <aside class="w-52 shrink-0 border-r border-neutral-200 bg-neutral-50 p-3 space-y-1 overflow-auto">
+          <h2 id="settingsTitle" class="text-sm font-semibold mb-2">Paramètres</h2>
+          <nav class="flex flex-col text-sm">
+            <button class="tap text-left px-2 py-2 rounded hover:bg-neutral-100" data-settings-nav="general">Général</button>
+            <button class="tap text-left px-2 py-2 rounded hover:bg-neutral-100" data-settings-nav="events">Évènements</button>
+            <button class="tap text-left px-2 py-2 rounded hover:bg-neutral-100" data-settings-nav="items">Articles & défauts</button>
+            <button class="tap text-left px-2 py-2 rounded hover:bg-neutral-100" data-settings-nav="units">Unités</button>
+            <button class="tap text-left px-2 py-2 rounded hover:bg-neutral-100" data-settings-nav="templates">Modèles</button>
+            <button class="tap text-left px-2 py-2 rounded hover:bg-neutral-100" data-settings-nav="manage">Gestion</button>
+            <button class="tap text-left px-2 py-2 rounded hover:bg-neutral-100" data-settings-nav="report">Rapport & impression</button>
+            <button class="tap text-left px-2 py-2 rounded hover:bg-neutral-100" data-settings-nav="io">Import/Export</button>
+            <button class="tap text-left px-2 py-2 rounded hover:bg-neutral-100" data-settings-nav="developer">Développeur</button>
+          </nav>
+        </aside>
+        <!-- Content -->
+        <div class="flex-1 overflow-auto p-4 space-y-6">
+          <!-- General -->
+          <section data-settings-section="general" class="space-y-3">
+            <h3 class="text-base font-semibold">Général</h3>
+            <div class="grid gap-3 sm:grid-cols-2">
+              <label class="flex flex-col gap-1">
+                <span class="text-sm text-neutral-700">Thème</span>
+                <select id="set_theme" class="rounded border border-neutral-300 px-3 py-2">
+                  <option value="auto">Auto</option>
+                  <option value="light">Clair</option>
+                  <option value="dark">Sombre</option>
+                </select>
+              </label>
+              <label class="flex items-center gap-2">
+                <input id="set_confirmDestructive" type="checkbox" class="h-4 w-4">
+                <span class="text-sm">Demander confirmation pour les actions destructives</span>
+              </label>
+            </div>
+          </section>
+          <!-- Events -->
+          <section data-settings-section="events" class="space-y-3 hidden">
+            <h3 class="text-base font-semibold">Évènements</h3>
+            <div class="grid gap-3 sm:grid-cols-2">
+              <label class="flex flex-col gap-1">
+                <span class="text-sm text-neutral-700">Onglet par défaut à l’ouverture</span>
+                <select id="set_defaultTab" class="rounded border border-neutral-300 px-3 py-2">
+                  <option value="manage">Gérer</option>
+                  <option value="setup">Créer le stock</option>
+                  <option value="report">Rapport</option>
+                </select>
+              </label>
+              <label class="flex flex-col gap-1">
+                <span class="text-sm text-neutral-700">Modèle de nom par défaut</span>
+                <input id="set_eventNamePattern" class="rounded border border-neutral-300 px-3 py-2" placeholder="Manifestation {year}">
+              </label>
+            </div>
+          </section>
+          <!-- Items & defaults -->
+          <section data-settings-section="items" class="space-y-3 hidden">
+            <h3 class="text-base font-semibold">Articles & défauts</h3>
+            <div class="grid gap-3 sm:grid-cols-2">
+              <label class="flex flex-col gap-1">
+                <span class="text-sm text-neutral-700">Unité par défaut</span>
+                <input id="set_defaultUnit" class="rounded border border-neutral-300 px-3 py-2" placeholder="pcs">
+              </label>
+              <label class="flex flex-col gap-1">
+                <span class="text-sm text-neutral-700">Quantité initiale par défaut</span>
+                <input id="set_defaultInitial" type="number" min="0" class="rounded border border-neutral-300 px-3 py-2 num" placeholder="0">
+              </label>
+              <label class="flex items-center gap-2">
+                <input id="set_rememberLast" type="checkbox" class="h-4 w-4">
+                <span class="text-sm">Mémoriser la dernière unité/initiale pendant la session</span>
+              </label>
+              <label class="flex flex-col gap-1">
+                <span class="text-sm text-neutral-700">Doublons (mêmes noms)</span>
+                <select id="set_duplicatePolicy" class="rounded border border-neutral-300 px-3 py-2">
+                  <option value="warn">Avertir</option>
+                  <option value="allow">Autoriser</option>
+                  <option value="block">Bloquer</option>
+                </select>
+              </label>
+            </div>
+          </section>
+          <!-- Units -->
+          <section data-settings-section="units" class="space-y-3 hidden">
+            <h3 class="text-base font-semibold">Unités</h3>
+            <label class="flex flex-col gap-1">
+              <span class="text-sm text-neutral-700">Liste des unités (séparées par des virgules)</span>
+              <input id="set_unitsPresets" class="rounded border border-neutral-300 px-3 py-2" placeholder="btl, pcs">
+              <span class="text-xs text-neutral-500">Utilisée pour les suggestions dans l’ajout avancé</span>
+            </label>
+          </section>
+          <!-- Templates -->
+          <section data-settings-section="templates" class="space-y-3 hidden">
+            <h3 class="text-base font-semibold">Modèles par défaut</h3>
+            <div class="grid gap-3">
+              <label class="flex flex-col gap-1">
+                <span class="text-sm text-neutral-700">Liste des modèles (une par ligne: Nom | unité)</span>
+                <textarea id="set_templates" rows="6" class="rounded border border-neutral-300 px-3 py-2" placeholder="Eau minérale | pcs&#10;Soda | pcs&#10;Bière | pcs"></textarea>
+                <span class="text-xs text-neutral-500">Ex.: “Bière 33cl | pcs”. L’unité est optionnelle; si absente, l’unité par défaut sera utilisée.</span>
+              </label>
+              <div>
+                <button id="resetTemplatesBtn" class="tap rounded border px-3 py-2 border-neutral-300">Restaurer les modèles par défaut</button>
+              </div>
+            </div>
+          </section>
+          <!-- Manage behavior -->
+          <section data-settings-section="manage" class="space-y-3 hidden">
+            <h3 class="text-base font-semibold">Gestion</h3>
+            <label class="flex items-center gap-2">
+              <input id="set_autoSelectInputs" type="checkbox" class="h-4 w-4">
+              <span class="text-sm">Sélectionner le contenu des champs au focus</span>
+            </label>
+          </section>
+          <!-- Report & Print -->
+          <section data-settings-section="report" class="space-y-3 hidden">
+            <h3 class="text-base font-semibold">Rapport & impression</h3>
+            <label class="flex flex-col gap-1">
+              <span class="text-sm text-neutral-700">Colonnes CSV séparateur</span>
+              <select id="set_csvDelimiter" class="rounded border border-neutral-300 px-3 py-2">
+                <option value=";">Point-virgule (;)</option>
+                <option value=",">Virgule (,)</option>
+              </select>
+            </label>
+          </section>
+          <!-- Import/Export -->
+          <section data-settings-section="io" class="space-y-3 hidden">
+            <h3 class="text-base font-semibold">Import / Export</h3>
+            <p class="text-sm text-neutral-600">Mode d’import actuel: remplacement des données (inchangé).</p>
+          </section>
+          <!-- Developer -->
+          <section data-settings-section="developer" class="space-y-3 hidden">
+            <h3 class="text-base font-semibold">Développeur</h3>
+            <label class="flex items-center gap-2">
+              <input id="set_showTests" type="checkbox" class="h-4 w-4">
+              <span class="text-sm">Afficher le bouton “Tests” dans le rapport</span>
+            </label>
+            <label class="flex items-center gap-2">
+              <input id="set_showDevClear" type="checkbox" class="h-4 w-4">
+              <span class="text-sm">Afficher le bouton “Effacer données locales”</span>
+            </label>
+          </section>
+          <div class="h-8"></div>
+        </div>
+      </div>
+      <div class="absolute top-2 right-2">
+        <button class="tap rounded border px-2 py-1 border-neutral-300" data-settings-close="1" aria-label="Fermer">
+          <span class="material-symbols-outlined text-[20px] leading-none" aria-hidden="true">close</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./app.js" defer></script>
+  
+</body>
+</html>

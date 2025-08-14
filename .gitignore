@@ -1,0 +1,6 @@
+# Dependencies and caches
+node_modules/
+.DS_Store
+*.log
+# Local dev artifacts
+*.local.*

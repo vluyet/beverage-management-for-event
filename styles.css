@@ -1,0 +1,261 @@
+/* Touch targets >= 48px and consistent button layout */
+.tap {
+  min-height: 48px; min-width: 48px;
+  display: inline-flex; align-items: center; justify-content: center;
+  gap: 0.5rem; /* space between icon and text when both present */
+  line-height: 1; /* avoid icon baseline misalignments */
+}
+/* Selects shouldn't be flex containers */
+select.tap { display: inline-block; line-height: 1.2; }
+input, select, button { font-size: 16px; }
+
+/* Badge style */
+.badge { display: inline-flex; align-items: center; padding: .125rem .375rem; border-radius: .375rem; font-size: .75rem; border: 1px solid #e5e7eb; background: #fff; }
+
+/* Right-align numeric content */
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* Normalize Material Symbols alignment inside buttons and inline text */
+.material-symbols-outlined {
+  display: inline-block;
+  line-height: 1; /* prevents extra vertical space */
+  vertical-align: middle; /* aligns with adjacent text when not in flex */
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+/* Slightly smaller icons look better with 14-16px button text */
+button .material-symbols-outlined { font-size: 20px; }
+
+/* Enhanced event select (custom dropdown arrow) */
+#eventSelect {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M6 9l6 6 6-6'/></svg>");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 18px 18px;
+  padding-right: 36px; /* room for arrow */
+  cursor: pointer;
+}
+#eventSelect::-ms-expand { display: none; }
+#eventSelect:hover { border-color: #9ca3af; }
+#eventSelect:focus { outline: 2px solid #2563eb; outline-offset: 2px; }
+
+/* Dark theme arrow color */
+[data-theme="dark"] #eventSelect { background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239ca3af' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M6 9l6 6 6-6'/></svg>"); }
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="auto"] #eventSelect { background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239ca3af' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M6 9l6 6 6-6'/></svg>"); }
+}
+
+/* Remove spinners in number inputs */
+input[type=number]::-webkit-outer-spin-button,
+input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+input[type=number] { 
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+/* add standard appearance for number inputs */
+input[type=number] { appearance: textfield; }
+
+/* Focus visible */
+:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+
+/* Utility to hide scrollbar while preserving scroll */
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* Subtle group separators on desktop */
+.group-sep { border-left: 1px solid #e5e7eb; padding-left: 1rem; }
+
+/* Collapsible helper (kept simple) */
+.collapsible { transition: all .15s ease-in-out; }
+
+/* Manage tab desktop layout fixes: prevent control overlap */
+@media (min-width: 768px) {
+  /* Add horizontal gap between 12-col grid columns */
+  #tab-manage .md\:grid { column-gap: 1rem; }
+
+  /* Right-side control groups (Commandé + / Restant) */
+  #manageRows .md\:grid .col-span-2 > .flex,
+  #manageRows .md\:grid .col-span-3 > .flex {
+    flex-wrap: wrap;              /* allow stacking if too tight */
+    justify-content: flex-end;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+  /* Make number inputs expand but keep sensible min/max */
+  #manageRows .md\:grid .col-span-2 > .flex input[type=number],
+  #manageRows .md\:grid .col-span-3 > .flex input[type=number] {
+    flex: 1 1 clamp(6rem, 12vw, 12rem);
+    width: auto;                 /* let flex control the width */
+    max-width: 100%;
+  }
+  /* Keep buttons compact and non-stretching */
+  #manageRows .md\:grid .col-span-2 > .flex button,
+  #manageRows .md\:grid .col-span-3 > .flex button {
+    flex: 0 0 auto;
+    min-width: 48px;
+  }
+  /* Match header grid spacing by adding right alignment */
+  #tab-manage > .md\:grid > .text-right { text-align: right; }
+
+  /* Commandé + column (3rd child): left-aligned, inline */
+  #manageRows .md\:grid > div:nth-of-type(3) > .flex {
+    justify-content: flex-start;
+    flex-wrap: nowrap;           /* keep inline */
+    align-items: center;
+    gap: 0.5rem;
+  }
+  #manageRows .md\:grid > div:nth-of-type(3) > .flex input[type=number] {
+    flex: 1 1 clamp(5rem, 10vw, 10rem);
+    min-width: 5rem;
+    width: auto;
+  }
+
+  /* Restant column (4th child): right-aligned, inline */
+  #manageRows .md\:grid > div:nth-of-type(4) > .flex {
+    justify-content: flex-end;
+    flex-wrap: nowrap;           /* keep inline */
+    align-items: center;
+    gap: 0.5rem;
+  }
+  #manageRows .md\:grid > div:nth-of-type(4) > .flex input[type=number] {
+    flex: 0 1 clamp(5rem, 8vw, 9rem);
+    min-width: 5rem;
+    width: auto;
+  }
+
+  /* Buttons should not stretch */
+  #manageRows .md\:grid > div:nth-of-type(3) > .flex button,
+  #manageRows .md\:grid > div:nth-of-type(4) > .flex button {
+    flex: 0 0 auto;
+  }
+}
+
+/* Ensure small text align with icons */
+.text-xs, .text-sm, .text-base, .text-lg {
+  line-height: 1.25;
+}
+
+/* Buttons with only icon: avoid extra width from text spacing */
+button:has(> .material-symbols-outlined):not(:has(> span:not(.material-symbols-outlined))) {
+  padding-left: .5rem; padding-right: .5rem;
+}
+
+/* Toast notifications */
+#toast-root { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 9999; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+.toast { pointer-events: auto; background: rgba(17,24,39,.92); color: #fff; padding: 10px 14px; border-radius: 10px; box-shadow: 0 6px 24px rgba(0,0,0,.18), 0 2px 6px rgba(0,0,0,.12); font-size: 14px; line-height: 1.2; animation: toast-in .18s ease-out; backdrop-filter: saturate(1.1) blur(6px); }
+.toast--ok { background: rgba(17,24,39,.92); }
+.toast--err { background: rgba(185,28,28,.95); }
+.toast.hide { animation: toast-out .16s ease-in forwards; }
+/* Split button alignment */
+#exportSplit > button { display: inline-flex; align-items: center; gap: .375rem; }
+#exportMenu button { display: flex; align-items: center; gap: .5rem; }
+@keyframes toast-in { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@keyframes toast-out { from { opacity: 1; transform: translate(-50%, 0); } to { opacity: 0; transform: translate(-50%, 8px); } }
+
+/* Print styles */
+@page { size: A4 landscape; margin: 12mm; }
+@media print {
+  /* Hide interactive UI */
+  header, #tabsNav, #eventControls, #tab-setup, #tab-manage, #reportToolbar, #appFooter, #toast-root, #importModal, #devClearLsBtn, #tab-start { display: none !important; }
+  body { background: #fff !important; color: #000 !important; }
+  /* Neutralize dark theme print if active */
+  :root[data-theme="dark"] body,
+  :root[data-theme="auto"] body { background: #fff !important; color: #000 !important; }
+  main { margin: 0; padding: 0; }
+  /* Show only report tab's content */
+  #tab-report { display: block !important; }
+  #printTitle { display: block !important; }
+  #reportTableWrap { overflow: visible !important; border: none !important; }
+  #reportTableWrap table { width: 100% !important; table-layout: auto !important; border-collapse: collapse !important; font-size: 11pt; }
+  #reportTableWrap th, #reportTableWrap td { padding: 6pt 8pt; }
+  /* Print footer */
+  #printFooter { position: fixed; bottom: 0; left: 0; right: 0; display: flex !important; justify-content: space-between; align-items: center; font-size: 9pt; color: #444; padding: 6pt 12pt; border-top: 1px solid #ddd; }
+  /* Reserve space for footer */
+  #tab-report { padding-bottom: 32pt; }
+}
+
+/* Dark mode
+   Controlled by document.documentElement.dataset.theme = 'dark' | 'light' | 'auto'
+   When 'auto', system prefers-color-scheme dark is applied via @media below.
+*/
+[data-theme="dark"] body { background-color: #0b0f15; color: #e5e7eb; }
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="auto"] body { background-color: #0b0f15; color: #e5e7eb; }
+}
+
+/* Surfaces */
+[data-theme="dark"] header { background-color: rgba(17,24,39,.8); border-color: #253043; }
+[data-theme="dark"] .bg-white { background-color: #111827 !important; }
+[data-theme="dark"] .bg-neutral-50 { background-color: #0f172a !important; }
+[data-theme="dark"] .border-neutral-200 { border-color: #253043 !important; }
+[data-theme="dark"] .text-neutral-900 { color: #e5e7eb !important; }
+[data-theme="dark"] .text-neutral-600 { color: #9ca3af !important; }
+[data-theme="dark"] .text-neutral-500 { color: #94a3b8 !important; }
+[data-theme="dark"] select,
+[data-theme="dark"] input,
+[data-theme="dark"] button { background-color: #0b1220; color: #e5e7eb; border-color: #2a3a55; }
+[data-theme="dark"] .tap:hover { background-color: rgba(255,255,255,0.04); }
+
+/* Cards and dividers */
+[data-theme="dark"] .shadow-lg { box-shadow: 0 10px 30px rgba(0,0,0,.6), 0 2px 8px rgba(0,0,0,.4); }
+[data-theme="dark"] .divide-neutral-200 > :not([hidden]) ~ :not([hidden]) { border-color: #253043; }
+
+/* Tabs */
+[data-theme="dark"] .tabbtn { color: #94a3b8; }
+[data-theme="dark"] .tabbtn.border-neutral-900 { border-color: #93c5fd; color: #e5e7eb; }
+
+/* Toasts */
+[data-theme="dark"] .toast { background: rgba(17,24,39,.96); color: #e5e7eb; }
+[data-theme="dark"] .toast--err { background: rgba(239,68,68,.95); }
+
+/* Modals */
+[data-theme="dark"] #importModal .bg-white,
+[data-theme="dark"] #settingsModal .bg-white { background-color: #0b1220 !important; }
+[data-theme="dark"] #importModal .border-neutral-200,
+[data-theme="dark"] #settingsModal .border-neutral-200 { border-color: #253043 !important; }
+[data-theme="dark"] #importModal .text-neutral-600,
+[data-theme="dark"] #settingsModal .text-neutral-600 { color: #9ca3af !important; }
+[data-theme="dark"] #importModal .text-neutral-500,
+[data-theme="dark"] #settingsModal .text-neutral-500 { color: #94a3b8 !important; }
+[data-theme="dark"] #settingsModal aside { background-color: #0b0f15; }
+
+/* Tables */
+[data-theme="dark"] #reportTableWrap .bg-neutral-50 { background-color: #0b0f15 !important; }
+[data-theme="dark"] #reportTableWrap table { color: #e5e7eb; }
+[data-theme="dark"] #reportTableWrap .border-t { border-color: #253043; }
+
+/* Auto theme delegates to system dark preference */
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="auto"] header { background-color: rgba(17,24,39,.8); border-color: #253043; }
+  :root[data-theme="auto"] .bg-white { background-color: #111827 !important; }
+  :root[data-theme="auto"] .bg-neutral-50 { background-color: #0f172a !important; }
+  :root[data-theme="auto"] .border-neutral-200 { border-color: #253043 !important; }
+  :root[data-theme="auto"] .text-neutral-900 { color: #e5e7eb !important; }
+  :root[data-theme="auto"] .text-neutral-600 { color: #9ca3af !important; }
+  :root[data-theme="auto"] .text-neutral-500 { color: #94a3b8 !important; }
+  :root[data-theme="auto"] select,
+  :root[data-theme="auto"] input,
+  :root[data-theme="auto"] button { background-color: #0b1220; color: #e5e7eb; border-color: #2a3a55; }
+  :root[data-theme="auto"] .tap:hover { background-color: rgba(255,255,255,0.04); }
+  :root[data-theme="auto"] .shadow-lg { box-shadow: 0 10px 30px rgba(0,0,0,.6), 0 2px 8px rgba(0,0,0,.4); }
+  :root[data-theme="auto"] .divide-neutral-200 > :not([hidden]) ~ :not([hidden]) { border-color: #253043; }
+  :root[data-theme="auto"] .tabbtn { color: #94a3b8; }
+  :root[data-theme="auto"] .tabbtn.border-neutral-900 { border-color: #93c5fd; color: #e5e7eb; }
+  :root[data-theme="auto"] .toast { background: rgba(17,24,39,.96); color: #e5e7eb; }
+  :root[data-theme="auto"] .toast--err { background: rgba(239,68,68,.95); }
+  :root[data-theme="auto"] #importModal .bg-white,
+  :root[data-theme="auto"] #settingsModal .bg-white { background-color: #0b1220 !important; }
+  :root[data-theme="auto"] #importModal .border-neutral-200,
+  :root[data-theme="auto"] #settingsModal .border-neutral-200 { border-color: #253043 !important; }
+  :root[data-theme="auto"] #importModal .text-neutral-600,
+  :root[data-theme="auto"] #settingsModal .text-neutral-600 { color: #9ca3af !important; }
+  :root[data-theme="auto"] #importModal .text-neutral-500,
+  :root[data-theme="auto"] #settingsModal .text-neutral-500 { color: #94a3b8 !important; }
+  :root[data-theme="auto"] #settingsModal aside { background-color: #0b0f15; }
+  :root[data-theme="auto"] #reportTableWrap .bg-neutral-50 { background-color: #0b0f15 !important; }
+  :root[data-theme="auto"] #reportTableWrap table { color: #e5e7eb; }
+  :root[data-theme="auto"] #reportTableWrap .border-t { border-color: #253043; }
+}
